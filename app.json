@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "CineStream",
+    "slug": "CineStream",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/MHDP.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0e17"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.cinestream.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/MHDP.png",
+        "backgroundColor": "#0a0e17"
+      },
+      "usesCleartextTraffic": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
