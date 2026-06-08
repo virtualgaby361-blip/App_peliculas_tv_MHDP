@@ -49,6 +49,19 @@ export default function App() {
         return;
       }
 
+      // Try to use cached data first
+      const { getPlaylistData } = require('./src/services/storage');
+      const cached = await getPlaylistData();
+      if (cached && (cached.movies.length > 0 || cached.live.length > 0 || cached.channels.length > 0)) {
+        // Has cached data - use it and update in background
+        setInitialData(cached);
+        setReady(true);
+        // Try to update silently in background
+        updateInBackground(configs);
+        return;
+      }
+
+      // No cache - must download
       const combined: M3UPlaylist = { channels: [], movies: [], series: [], live: [] };
       let anySuccess = false;
       let lastError = '';
@@ -79,6 +92,25 @@ export default function App() {
       return;
     }
     setReady(true);
+  };
+
+  const updateInBackground = async (configs: any[]) => {
+    try {
+      const combined: M3UPlaylist = { channels: [], movies: [], series: [], live: [] };
+      for (const config of configs) {
+        try {
+          const playlist = await fetchM3UPlaylist(config.url);
+          combined.channels.push(...playlist.channels);
+          combined.movies.push(...playlist.movies);
+          combined.series.push(...playlist.series);
+          combined.live.push(...playlist.live);
+        } catch (err) {}
+      }
+      if (combined.movies.length > 0 || combined.live.length > 0 || combined.channels.length > 0) {
+        await savePlaylistData(combined);
+        setInitialData(combined);
+      }
+    } catch (err) {}
   };
 
   if (error) {

@@ -51,7 +51,7 @@ function getMoviesContent(playlist: M3UPlaylist): {
       if (!m.url || m.url === 'url' || m.url.length < 10 || m.url === 'http://0.0.0') return false;
       const urlLower = m.url.toLowerCase();
       
-      // ONLY direct video files are movies. Streams (.m3u8) are ALWAYS channels.
+      // ONLY direct video files OR items with explicit movie group are movies
       const isDirectVideo = (
         urlLower.endsWith('.mp4') ||
         urlLower.endsWith('.mkv') ||
@@ -59,8 +59,23 @@ function getMoviesContent(playlist: M3UPlaylist): {
         urlLower.endsWith('.flv') ||
         urlLower.includes('archive.org')
       );
+
+      const groupLower = (m.group || '').toLowerCase();
+      const hasMovieGroup = (
+        groupLower.includes('pelicul') ||
+        groupLower.includes('mis pel') ||
+        groupLower.includes('estreno')
+      );
+
+      // Streaming sites added as movies via parser
+      const isStreamingSite = (
+        urlLower.includes('voe.sx') ||
+        urlLower.includes('streamtape') ||
+        urlLower.includes('doodstream') ||
+        urlLower.includes('mixdrop')
+      );
       
-      return isDirectVideo;
+      return isDirectVideo || hasMovieGroup || isStreamingSite;
     })
     .map(mapChannel);
 

@@ -158,6 +158,39 @@ export function parseM3U(content: string): M3UPlaylist {
 
 export async function fetchM3UPlaylist(url: string): Promise<M3UPlaylist> {
   try {
+    // If it's a YouTube URL, create a single-channel playlist
+    if (url.includes('youtube.com') || url.includes('youtu.be')) {
+      return {
+        channels: [], movies: [], series: [],
+        live: [{
+          id: `yt_${Date.now()}`, name: 'YouTube Channel',
+          logo: 'https://www.youtube.com/s/desktop/f506bd45/img/favicon_144x144.png',
+          poster: '', group: 'YouTube', url: url,
+        }],
+      };
+    }
+
+    // If it's a direct video/streaming site URL (not an m3u file)
+    const lowerUrl = url.toLowerCase();
+    const isStreamingSite = (
+      lowerUrl.includes('voe.sx') || lowerUrl.includes('streamtape') ||
+      lowerUrl.includes('doodstream') || lowerUrl.includes('mixdrop') ||
+      lowerUrl.includes('fembed') || lowerUrl.includes('upstream')
+    );
+    const looksLikeM3U = lowerUrl.endsWith('.m3u') || lowerUrl.endsWith('.m3u8') || lowerUrl.includes('.m3u');
+
+    if (isStreamingSite && !looksLikeM3U) {
+      const pathParts = url.split('/').filter(Boolean);
+      const name = decodeURIComponent(pathParts[pathParts.length - 1] || 'Video');
+      return {
+        channels: [], series: [], live: [],
+        movies: [{
+          id: `vid_${Date.now()}`, name: name, logo: '', poster: '',
+          group: 'Mis Peliculas', url: url,
+        }],
+      };
+    }
+
     let fetchUrl = url;
     if (Platform.OS !== 'web') {
       const separator = url.includes('?') ? '&' : '?';
@@ -169,6 +202,21 @@ export async function fetchM3UPlaylist(url: string): Promise<M3UPlaylist> {
       throw new Error(`Error HTTP: ${response.status}`);
     }
     const content = await response.text();
+
+    // Check if response is actually M3U content
+    if (!content.trim().startsWith('#EXTM3U') && !content.trim().startsWith('#EXTINF')) {
+      // Not an M3U file - treat as direct video link
+      const pathParts = url.split('/').filter(Boolean);
+      const name = decodeURIComponent(pathParts[pathParts.length - 1] || 'Video');
+      return {
+        channels: [], series: [], live: [],
+        movies: [{
+          id: `vid_${Date.now()}`, name: name, logo: '', poster: '',
+          group: 'Mis Peliculas', url: url,
+        }],
+      };
+    }
+
     return parseM3U(content);
   } catch (error) {
     console.error('Error fetching M3U:', error);
